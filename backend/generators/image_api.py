@@ -188,8 +188,9 @@ class ImageApiGenerator(ImageGeneratorBase):
             )
 
         result = response.json()
-        logger.debug(f"  API 响应: data 长度={len(result.get('data', []))}")
+        logger.debug(f"  API 响应: {str(result)[:300]}")
 
+        # 方式1: 标准 OpenAI 格式 - data[].b64_json
         if "data" in result and len(result["data"]) > 0:
             item = result["data"][0]
 
@@ -200,17 +201,40 @@ class ImageApiGenerator(ImageGeneratorBase):
                 else:
                     b64_string = b64_data_uri
                 image_data = base64.b64decode(b64_string)
-                logger.info(f"✅ Image API 图片生成成功: {len(image_data)} bytes")
+                logger.info(f"✅ Image API 图片生成成功 (b64_json): {len(image_data)} bytes")
+                return image_data
+
+            # 方式2: data[].url 格式
+            if "url" in item:
+                logger.info(f"检测到 data[].url 格式，下载图片...")
+                return self._download_image(item["url"])
+
+        # 方式3: muse-ai 等平台格式 - images[].url
+        if "images" in result and len(result["images"]) > 0:
+            item = result["images"][0]
+
+            if "url" in item:
+                logger.info(f"检测到 images[].url 格式，下载图片...")
+                return self._download_image(item["url"])
+
+            if "b64_json" in item:
+                b64_data_uri = item["b64_json"]
+                if b64_data_uri.startswith('data:'):
+                    b64_string = b64_data_uri.split(',', 1)[1]
+                else:
+                    b64_string = b64_data_uri
+                image_data = base64.b64decode(b64_string)
+                logger.info(f"✅ Image API 图片生成成功 (images.b64_json): {len(image_data)} bytes")
                 return image_data
 
         logger.error(f"无法从响应中提取图片数据: {str(result)[:200]}")
         raise Exception(
-            f"图片数据提取失败：未找到 b64_json 数据。\n"
+            f"图片数据提取失败：未找到可识别的图片数据。\n"
             f"API响应片段: {str(result)[:500]}\n"
-            "可能原因：\n"
-            "1. API返回格式与预期不符\n"
-            "2. response_format 参数未生效\n"
-            "3. 该模型不支持 b64_json 格式\n"
+            "支持的响应格式：\n"
+            "1. data[].b64_json - Base64 编码的图片\n"
+            "2. data[].url - 图片 URL\n"
+            "3. images[].url - 图片 URL (muse-ai 等)\n"
             "建议：检查API文档确认返回格式要求"
         )
 

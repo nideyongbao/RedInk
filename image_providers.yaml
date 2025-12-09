@@ -2,7 +2,7 @@
 # 复制此文件为 image_providers.yaml 并填写你的配置
 
 # 当前激活的服务商（填写下方 providers 中的名称）
-active_provider: gemini
+active_provider: modelscope
 
 # 服务商列表
 providers:
@@ -27,3 +27,14 @@ providers:
     base_url: https://your-api-endpoint.com
     model: dall-e-3
     high_concurrency: false
+
+
+  modelscope:
+    type: image_api
+    api_key: ms-04d662ab-d9b4-46db-a13e-9082887778d3
+    base_url: https://api-inference.modelscope.cn
+    model: Tongyi-MAI/Z-Image-Turbo
+    high_concurrency: false
+
+    #Qwen/Qwen-Image
+    #MusePublic/489_ckpt_FLUX_1
